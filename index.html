@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manajemen Keuangan FEB UI — Paruh UAS Study Hub (Ch. 11–20)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --success: #059669;
+      --success-soft: #d1fae5;
+      --code-bg: #f1f5f9;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+    html[data-theme="dark"] {
+      --bg: #0b1120;
+      --card: #111827;
+      --border: #1f2937;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.16);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --code-bg: #1e293b;
+      --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    /* Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--primary);
+      flex-shrink: 0;
+    }
+    .brand-title { font-weight: 700; font-size: 14px; }
+    .brand-sub { font-size: 12px; color: var(--muted); }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .tab-btn, .btn {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover, .btn:hover { border-color: var(--primary); }
+    .tab-btn.active, .btn.active {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+    #view-mindmap.active {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 58px);
+      min-height: 560px;
+    }
+
+    /* Mindmap Toolbar & Canvas */
+    .mm-toolbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .mm-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .input {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 12.5px;
+      outline: none;
+    }
+    .input:focus { border-color: var(--primary); }
+
+    #viewport {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 500px;
+      overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    #viewport.grabbing { cursor: grabbing; }
+    #stage {
+      position: absolute;
+      top: 0;
+      left: 0;
+      transform-origin: 0 0;
+      padding: 110px 150px;
+      will-change: transform;
+    }
+    #edges-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      overflow: visible;
+      z-index: 1;
+    }
+    #tree-root { position: relative; z-index: 2; display: inline-block; }
+
+    /* Native CSS Flexbox Tidy Tree (Zero Overlap) */
+    .mm-branch {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 64px;
+    }
+    .mm-children {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .mm-node-wrap { position: relative; display: inline-flex; align-items: center; }
+    .mm-node {
+      width: max-content;
+      min-width: 185px;
+      max-width: 340px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      color: var(--fg);
+      font-size: 12.5px;
+      line-height: 1.45;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .mm-node:hover { border-color: var(--primary); }
+    .mm-node.type-root {
+      min-width: 240px;
+      max-width: 380px;
+      padding: 16px 22px;
+      border-radius: 9999px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+      text-align: center;
+      font-size: 14px;
+    }
+    .mm-node.type-root .mm-sub { color: rgba(255,255,255,0.88); }
+    .mm-node.depth-1 { border-width: 2px; border-color: var(--primary); }
+    .mm-node.depth-2 { border-left: 4px solid var(--primary); }
+    .mm-node.type-note, .mm-node.type-question {
+      background: var(--warning-soft);
+      border-color: var(--warning);
+      border-style: dashed;
+    }
+    .mm-node.type-question { font-style: italic; }
+    .mm-node.search-hit {
+      border-color: var(--warning) !important;
+      border-style: solid !important;
+      box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.35) !important;
+    }
+    .mm-node.search-dim { opacity: 0.32; }
+    .mm-tag {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 9999px;
+      margin-bottom: 4px;
+      background: var(--code-bg);
+      color: var(--primary);
+    }
+    .mm-node.type-note .mm-tag, .mm-node.type-question .mm-tag { color: var(--warning); }
+    .mm-title { font-weight: 700; }
+    .mm-sub { margin-top: 3px; font-size: 12px; color: var(--muted); }
+    .mm-toggle {
+      position: absolute;
+      right: -13px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 5;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 9999px;
+      border: 1.5px solid var(--border);
+      background: var(--card);
+      color: var(--fg);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mm-toggle.is-collapsed, .mm-toggle:hover {
+      background: var(--primary);
+      color: var(--primary-fg);
+      border-color: var(--primary);
+    }
+    .mm-legend {
+      position: absolute;
+      bottom: 12px;
+      left: 12px;
+      z-index: 20;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* Container for Summary & Problems */
+    .container {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 20px 16px 60px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-badge {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 9999px;
+      background: var(--code-bg);
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+    .card h2 { margin: 4px 0 10px; font-size: 17px; }
+    .card h3 { margin: 14px 0 6px; font-size: 14px; color: var(--primary); }
+    .formula-box {
+      background: var(--code-bg);
+      border-left: 3px solid var(--primary);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12.5px;
+      margin: 8px 0;
+      overflow-x: auto;
+    }
+    .glossary-item {
+      background: var(--warning-soft);
+      border: 1px dashed var(--warning);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin: 8px 0;
+      font-size: 13px;
+    }
+    ul.clean-list { margin: 6px 0 0; padding-left: 20px; }
+    ul.clean-list li { margin-bottom: 6px; }
+
+    /* Problems Filter Bar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 16px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .prob-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .prob-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .pill-set {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--primary);
+      color: var(--primary-fg);
+    }
+    .pill-ch {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      background: var(--code-bg);
+      color: var(--fg);
+      border: 1px solid var(--border);
+    }
+    .prob-summary { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .prob-body {
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .prob-body.open { display: block; }
+    .step-block { margin-bottom: 12px; }
+    .step-title { font-weight: 700; font-size: 13.5px; color: var(--primary); margin-bottom: 4px; }
+    .conclusion-box {
+      margin-top: 8px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--success-soft);
+      border-left: 3px solid var(--success);
+      font-weight: 600;
+      font-size: 13px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: var(--primary);
+      color: var(--primary-fg);
+      font-size: 12.5px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: all 0.2s ease;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+  </style>
+</head>
+<body>
+  <!-- Top Bar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-dot"></div>
+      <div>
+        <div class="brand-title">Manajemen Keuangan — Paruh UAS Study Hub</div>
+        <div class="brand-sub">FEB UI (ECMN600006) • Ross et al. (2022) Ch. 11–20 • 25 Soal Terverifikasi</div>
+      </div>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" data-tab="mindmap">🗺️ Mindmap Interaktif</button>
+      <button class="tab-btn" data-tab="summary">📚 Rangkuman Materi</button>
+      <button class="tab-btn" data-tab="problems">📝 Bank Soal & Pembahasan (25)</button>
+      <button id="btn-theme" class="btn" title="Ganti Light/Dark Mode">🌙 Dark</button>
+    </nav>
+  </header>
+
+  <!-- VIEW 1: MINDMAP -->
+  <section id="view-mindmap" class="view active">
+    <div class="mm-toolbar">
+      <div class="mm-controls">
+        <input id="mm-search" class="input" type="text" placeholder="Cari konsep / rumus di mindmap..." style="width:220px;" />
+        <span id="mm-search-count" style="font-size:12px;color:var(--muted);"></span>
+      </div>
+      <div class="mm-controls">
+        <button id="btn-zoom-out" class="btn">−</button>
+        <span id="zoom-label" style="font-size:12px;font-weight:700;min-width:44px;text-align:center;">100%</span>
+        <button id="btn-zoom-in" class="btn">+</button>
+        <button id="btn-fit" class="btn">Fit</button>
+        <button id="btn-collapse-l2" class="btn">Collapse (L2)</button>
+        <button id="btn-expand-all" class="btn">Expand All</button>
+        <button id="btn-toggle-links" class="btn active">Cross-Links: ON</button>
+        <button id="btn-copy-json" class="btn">Copy JSON</button>
+      </div>
+    </div>
+    <div id="viewport">
+      <div id="stage">
+        <svg id="edges-layer" width="1" height="1"></svg>
+        <div id="tree-root"></div>
+      </div>
+      <div class="mm-legend">Drag: Geser • Scroll: Zoom • Klik kartu/badge: Buka-tutup cabang • Garis putus-putus kuning: Cross-Link Sebab-Akibat</div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: RANGKUMAN MATERI -->
+  <section id="view-summary" class="view">
+    <div class="container" id="summary-container"></div>
+  </section>
+
+  <!-- VIEW 3: BANK SOAL & PEMBAHASAN -->
+  <section id="view-problems" class="view">
+    <div class="container">
+      <div class="filter-bar">
+        <input id="prob-search" class="input" type="text" placeholder="Cari perusahaan / topik / rumus..." style="flex:1 1 200px;" />
+        <select id="filter-set" class="input">
+          <option value="ALL">Semua Paket Soal (25)</option>
+          <option value="Tryout UAS Original (Lumina Set)">⭐ Tryout UAS Original (Lumina Set) — 5 Soal</option>
+          <option value="Quiz Paralel 2026 (ID)">Quiz Paralel 2026 (ID) — 5 Soal</option>
+          <option value="Soal LES MK UAS">Soal LES MK UAS — 10 Soal</option>
+          <option value="Quiz Paralel 2023-2024 (ENG)">Quiz Paralel 2023-2024 (ENG) — 5 Soal</option>
+        </select>
+        <select id="filter-ch" class="input">
+          <option value="ALL">Semua Bab (Ch. 11–20)</option>
+          <option value="Ch. 11">Ch. 11 — Project Analysis & BEP</option>
+          <option value="Ch. 12 & 13">Ch. 12 & 13 — Return, Risk & CAPM</option>
+          <option value="Ch. 14 & 16">Ch. 14 & 16 — WACC & Capital Structure</option>
+          <option value="Ch. 15 & 17">Ch. 15 & 17 — Raising Capital & Dividends</option>
+          <option value="Ch. 18">Ch. 18 — Short-Term Finance & Cash Budget</option>
+          <option value="Ch. 19 & 20">Ch. 19 & 20 — Float, Credit & EOQ</option>
+        </select>
+        <button id="btn-toggle-all-ans" class="btn">Buka Semua Pembahasan</button>
+      </div>
+      <div id="prob-count" style="font-size:12.5px;color:var(--muted);margin-bottom:10px;"></div>
+      <div id="problems-container"></div>
+    </div>
+  </section>
+
+  <div id="toast">Disalin!</div>
+
+  <script src="./data.js"></script>
+  <script>
+    const DATA = window.MK_STUDY_DATA;
+    const toastEl = document.getElementById("toast");
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove("show"), 2000);
+    }
+
+    // Theme Toggle
+    const btnTheme = document.getElementById("btn-theme");
+    btnTheme.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", next);
+      btnTheme.textContent = next === "dark" ? "☀️ Light" : "🌙 Dark";
+      requestAnimationFrame(() => drawEdges());
+    });
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById("view-" + btn.dataset.tab).classList.add("active");
+        if (btn.dataset.tab === "mindmap") {
+          requestAnimationFrame(() => { drawEdges(); fitView(); });
+        }
+      });
+    });
+
+    // =========================================================================
+    // 1. MINDMAP ENGINE (Native CSS Flexbox Tidy Tree + SVG Bezier)
+    // =========================================================================
+    const MINDMAP = DATA.mindmap;
+    const viewport = document.getElementById("viewport");
+    const stage = document.getElementById("stage");
+    const treeRoot = document.getElementById("tree-root");
+    const edgesLayer = document.getElementById("edges-layer");
+    const zoomLabel = document.getElementById("zoom-label");
+    const mmSearch = document.getElementById("mm-search");
+    const mmSearchCount = document.getElementById("mm-search-count");
+    const btnToggleLinks = document.getElementById("btn-toggle-links");
+
+    let scale = 1, panX = 30, panY = 30, isPanning = false, startX = 0, startY = 0;
+    let showCrossLinks = true, mmQuery = "", mmHits = new Set();
+    const nodeMap = new Map(), parentMap = new Map();
+
+    function indexTree(n, p = null) {
+      nodeMap.set(n.id, n);
+      if (p) parentMap.set(n.id, p);
+      (n.children || []).forEach(c => indexTree(c, n));
+    }
+    indexTree(MINDMAP.root);
+
+    function countDesc(n) {
+      return (n.children || []).reduce((a, c) => a + 1 + countDesc(c), 0);
+    }
+    function applyTransform() {
+      stage.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function buildBranch(n, depth = 0) {
+      const branch = document.createElement("div");
+      branch.className = "mm-branch";
+      const wrap = document.createElement("div");
+      wrap.className = "mm-node-wrap";
+
+      const card = document.createElement("div");
+      card.className = `mm-node type-${n.type || "normal"} depth-${depth}`;
+      card.dataset.nodeId = n.id;
+      if (mmQuery) card.classList.add(mmHits.has(n.id) ? "search-hit" : "search-dim");
+
+      if (n.tag) {
+        const t = document.createElement("div");
+        t.className = "mm-tag";
+        t.textContent = n.tag;
+        card.appendChild(t);
+      }
+      const title = document.createElement("div");
+      title.className = "mm-title";
+      title.textContent = n.title;
+      card.appendChild(title);
+
+      if (n.subtitle) {
+        const sub = document.createElement("div");
+        sub.className = "mm-sub";
+        sub.textContent = n.subtitle;
+        card.appendChild(sub);
+      }
+
+      const hasKids = n.children && n.children.length > 0;
+      if (hasKids) {
+        const toggle = () => { n.collapsed = !n.collapsed; renderMindmap(); };
+        card.addEventListener("click", e => { e.stopPropagation(); toggle(); });
+        const btn = document.createElement("button");
+        btn.className = `mm-toggle ${n.collapsed ? "is-collapsed" : ""}`;
+        btn.textContent = n.collapsed ? `+${countDesc(n)}` : "−";
+        btn.addEventListener("click", e => { e.stopPropagation(); toggle(); });
+        wrap.appendChild(btn);
+      }
+
+      wrap.appendChild(card);
+      branch.appendChild(wrap);
+
+      if (hasKids && !n.collapsed) {
+        const kids = document.createElement("div");
+        kids.className = "mm-children";
+        n.children.forEach(c => kids.appendChild(buildBranch(c, depth + 1)));
+        branch.appendChild(kids);
+      }
+      return branch;
+    }
+
+    function drawEdges() {
+      const sRect = stage.getBoundingClientRect();
+      edgesLayer.setAttribute("width", Math.max(stage.scrollWidth, 1));
+      edgesLayer.setAttribute("height", Math.max(stage.scrollHeight, 1));
+      edgesLayer.innerHTML = "";
+
+      const cs = getComputedStyle(document.documentElement);
+      const cBorder = cs.getPropertyValue("--border").trim();
+      const cPrimary = cs.getPropertyValue("--primary").trim();
+      const cWarn = cs.getPropertyValue("--warning").trim();
+      const cCard = cs.getPropertyValue("--card").trim();
+      const cFg = cs.getPropertyValue("--fg").trim();
+
+      const rects = new Map();
+      treeRoot.querySelectorAll(".mm-node").forEach(el => {
+        const r = el.getBoundingClientRect();
+        rects.set(el.dataset.nodeId, {
+          left: (r.left - sRect.left) / scale,
+          right: (r.right - sRect.left) / scale,
+          midY: ((r.top + r.bottom) / 2 - sRect.top) / scale
+        });
+      });
+
+      const ns = "http://www.w3.org/2000/svg";
+      function walk(n, d = 0) {
+        if (!n.children || n.collapsed) return;
+        const p = rects.get(n.id);
+        if (!p) return;
+        n.children.forEach(c => {
+          const cr = rects.get(c.id);
+          if (cr) {
+            const dx = (cr.left - p.right) * 0.52;
+            const path = document.createElementNS(ns, "path");
+            path.setAttribute("d", `M ${p.right} ${p.midY} C ${p.right + dx} ${p.midY}, ${cr.left - dx} ${cr.midY}, ${cr.left} ${cr.midY}`);
+            path.setAttribute("fill", "none");
+            path.setAttribute("stroke", (c.type === "note" || c.type === "question") ? cWarn : (d === 0 ? cPrimary : cBorder));
+            path.setAttribute("stroke-width", d === 0 ? "2.4" : "1.8");
+            if (c.type === "note" || c.type === "question") path.setAttribute("stroke-dasharray", "5 4");
+            edgesLayer.appendChild(path);
+          }
+          walk(c, d + 1);
+        });
+      }
+      walk(MINDMAP.root, 0);
+
+      if (showCrossLinks) {
+        (MINDMAP.crossLinks || []).forEach((l, i) => {
+          const a = rects.get(l.from), b = rects.get(l.to);
+          if (!a || !b) return;
+          const outX = Math.max(a.right, b.right) + 65 + (i % 3) * 26;
+          const path = document.createElementNS(ns, "path");
+          path.setAttribute("d", `M ${a.right} ${a.midY} C ${outX} ${a.midY}, ${outX} ${b.midY}, ${b.right} ${b.midY}`);
+          path.setAttribute("fill", "none");
+          path.setAttribute("stroke", cWarn);
+          path.setAttribute("stroke-width", "1.8");
+          path.setAttribute("stroke-dasharray", "6 4");
+          edgesLayer.appendChild(path);
+
+          const mx = 0.125 * a.right + 0.75 * outX + 0.125 * b.right;
+          const my = (a.midY + b.midY) / 2;
+          const txt = document.createElementNS(ns, "text");
+          txt.setAttribute("x", mx);
+          txt.setAttribute("y", my);
+          txt.setAttribute("text-anchor", "middle");
+          txt.setAttribute("dominant-baseline", "central");
+          txt.setAttribute("font-size", "12");
+          txt.setAttribute("font-weight", "600");
+          txt.setAttribute("fill", cFg);
+          txt.textContent = l.label;
+          edgesLayer.appendChild(txt);
+          const bb = txt.getBBox();
+          const box = document.createElementNS(ns, "rect");
+          box.setAttribute("x", bb.x - 8);
+          box.setAttribute("y", bb.y - 4);
+          box.setAttribute("width", bb.width + 16);
+          box.setAttribute("height", bb.height + 8);
+          box.setAttribute("rx", "8");
+          box.setAttribute("fill", cCard);
+          box.setAttribute("stroke", cWarn);
+          box.setAttribute("stroke-width", "1.2");
+          edgesLayer.insertBefore(box, txt);
+        });
+      }
+    }
+
+    function renderMindmap() {
+      treeRoot.innerHTML = "";
+      treeRoot.appendChild(buildBranch(MINDMAP.root, 0));
+      requestAnimationFrame(() => drawEdges());
+    }
+
+    function fitView() {
+      const vpW = viewport.clientWidth, vpH = viewport.clientHeight;
+      const cW = treeRoot.offsetWidth + 240, cH = treeRoot.offsetHeight + 180;
+      if (!cW || !cH) return;
+      scale = Math.min(Math.max(Math.min(vpW / cW, vpH / cH), 0.28), 1.1);
+      panX = (vpW - (treeRoot.offsetWidth + 220) * scale) / 2;
+      panY = (vpH - (treeRoot.offsetHeight + 220) * scale) / 2;
+      applyTransform();
+      requestAnimationFrame(() => drawEdges());
+    }
+
+    function setDepth(n, maxD, d = 0) {
+      if (n.children && n.children.length) {
+        n.collapsed = d >= maxD;
+        n.children.forEach(c => setDepth(c, maxD, d + 1));
+      }
+    }
+
+    viewport.addEventListener("mousedown", e => {
+      if (e.target.closest(".mm-node") || e.target.closest(".mm-toggle")) return;
+      isPanning = true; viewport.classList.add("grabbing");
+      startX = e.clientX - panX; startY = e.clientY - panY;
+    });
+    window.addEventListener("mousemove", e => {
+      if (!isPanning) return;
+      panX = e.clientX - startX; panY = e.clientY - startY;
+      applyTransform();
+    });
+    window.addEventListener("mouseup", () => { isPanning = false; viewport.classList.remove("grabbing"); });
+    viewport.addEventListener("wheel", e => {
+      e.preventDefault();
+      const r = viewport.getBoundingClientRect();
+      const mx = e.clientX - r.left, my = e.clientY - r.top;
+      const next = Math.min(Math.max(scale * (e.deltaY < 0 ? 1.1 : 0.9), 0.25), 2.2);
+      panX = mx - (mx - panX) * (next / scale);
+      panY = my - (my - panY) * (next / scale);
+      scale = next; applyTransform();
+    }, { passive: false });
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => { scale = Math.min(scale * 1.15, 2.2); applyTransform(); });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => { scale = Math.max(scale / 1.15, 0.25); applyTransform(); });
+    document.getElementById("btn-fit").addEventListener("click", fitView);
+    document.getElementById("btn-collapse-l2").addEventListener("click", () => { setDepth(MINDMAP.root, 2); renderMindmap(); requestAnimationFrame(fitView); });
+    document.getElementById("btn-expand-all").addEventListener("click", () => { setDepth(MINDMAP.root, 99); renderMindmap(); requestAnimationFrame(fitView); });
+    btnToggleLinks.addEventListener("click", () => {
+      showCrossLinks = !showCrossLinks;
+      btnToggleLinks.classList.toggle("active", showCrossLinks);
+      btnToggleLinks.textContent = showCrossLinks ? "Cross-Links: ON" : "Cross-Links: OFF";
+      drawEdges();
+    });
+    document.getElementById("btn-copy-json").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(JSON.stringify(MINDMAP, null, 2)); showToast("MINDMAP_DATA JSON disalin!"); }
+      catch { showToast("Gagal menyalin JSON."); }
+    });
+    mmSearch.addEventListener("input", e => {
+      mmQuery = e.target.value.trim().toLowerCase();
+      mmHits.clear();
+      if (!mmQuery) { mmSearchCount.textContent = ""; renderMindmap(); return; }
+      nodeMap.forEach(n => {
+        if (`${n.title} ${n.subtitle || ""} ${n.tag || ""}`.toLowerCase().includes(mmQuery)) {
+          mmHits.add(n.id);
+          let p = parentMap.get(n.id);
+          while (p) { p.collapsed = false; p = parentMap.get(p.id); }
+        }
+      });
+      mmSearchCount.textContent = `${mmHits.size} hasil`;
+      renderMindmap();
+    });
+    new ResizeObserver(() => drawEdges()).observe(treeRoot);
+    renderMindmap();
+    requestAnimationFrame(() => fitView());
+
+    // =========================================================================
+    // 2. RENDER SUMMARY VIEW
+    // =========================================================================
+    const sumCont = document.getElementById("summary-container");
+    sumCont.innerHTML = `
+      <div class="card">
+        <span class="card-badge">VERSI SEDERHANA • 1 MENIT PAHAM</span>
+        <h2>Peta Besar Paruh UAS Manajemen Keuangan (Ross Bab 11–20)</h2>
+        <ul class="clean-list">
+          ${DATA.summary.simpleVersion.map(s => `<li>${s}</li>`).join("")}
+        </ul>
+      </div>
+      ${DATA.summary.pillars.map(p => `
+        <div class="card">
+          <span class="card-badge">${p.badge}</span>
+          <h2>${p.title}</h2>
+          <h3>📖 Definisi Istilah Kunci (Bahasa & Istilah)</h3>
+          ${p.glossary.map(g => `<div class="glossary-item"><strong>${g.term}</strong> — <em>Bahasa:</em> ${g.bahasa} | <em>Istilah:</em> ${g.istilah}</div>`).join("")}
+          <h3>🧮 Rumus Inti Wajib Kuasai</h3>
+          <div class="formula-box">${p.formulas.map(f => `<div>${f}</div>`).join("")}</div>
+          <h3>🎯 Poin Penting</h3>
+          <ul class="clean-list">${p.points.map(pt => `<li>${pt}</li>`).join("")}</ul>
+        </div>
+      `).join("")}
+      <div class="card">
+        <span class="card-badge">SINTESIS SEBAB-AKIBAT</span>
+        <h2>5 Benang Merah Koneksi Antar-Bab</h2>
+        <ul class="clean-list">${DATA.summary.crossEffects.map(c => `<li>${c}</li>`).join("")}</ul>
+        <h3>📚 Referensi (APA 7th Edition)</h3>
+        <ul class="clean-list" style="font-size:12.5px;color:var(--muted);">
+          <li>Departemen Manajemen FEB UI. (2026). <em>Silabus Manajemen Keuangan (ECMN600006) Semester Gasal 2026/2027</em> &amp; <em>Materi Asistensi (Asis 7–12)</em>. Depok: Universitas Indonesia.</li>
+          <li>${DATA.meta.reference}</li>
+        </ul>
+      </div>
+    `;
+
+    // =========================================================================
+    // 3. RENDER PROBLEMS BANK (20 VERIFIED PROBLEMS + PRACTICE MODE)
+    // =========================================================================
+    const probCont = document.getElementById("problems-container");
+    const probCount = document.getElementById("prob-count");
+    const probSearch = document.getElementById("prob-search");
+    const filterSet = document.getElementById("filter-set");
+    const filterCh = document.getElementById("filter-ch");
+    const btnToggleAll = document.getElementById("btn-toggle-all-ans");
+    let allOpen = false;
+
+    function renderProblems() {
+      const q = probSearch.value.trim().toLowerCase();
+      const sVal = filterSet.value;
+      const cVal = filterCh.value;
+
+      const list = DATA.problems.filter(p => {
+        if (sVal !== "ALL" && p.set !== sVal) return false;
+        if (cVal !== "ALL" && p.chapter !== cVal) return false;
+        if (q) {
+          const blob = JSON.stringify(p).toLowerCase();
+          if (!blob.includes(q)) return false;
+        }
+        return true;
+      });
+
+      probCount.textContent = `Menampilkan ${list.length} dari ${DATA.problems.length} soal terverifikasi • Klik kartu soal untuk membuka/menutup pembahasan (Mode Latihan).`;
+      probCont.innerHTML = list.map(p => `
+        <div class="card">
+          <div class="prob-header" onclick="this.nextElementSibling.classList.toggle('open')">
+            <div>
+              <div class="prob-meta">
+                <span class="pill-set">${p.set}</span>
+                <span class="pill-ch">${p.chapter}</span>
+              </div>
+              <h2 style="margin:2px 0;">${p.title}</h2>
+              <div class="prob-summary">${p.summary}</div>
+            </div>
+            <button class="btn" style="flex-shrink:0;">Lihat / Tutup</button>
+          </div>
+          <div class="prob-body ${allOpen ? "open" : ""}">
+            ${p.steps.map(st => `
+              <div class="step-block">
+                <div class="step-title">${st.heading}</div>
+                <ul class="clean-list">
+                  ${st.body.map(line => `<li>${line}</li>`).join("")}
+                </ul>
+                ${st.conclusion ? `<div class="conclusion-box">✅ ${st.conclusion}</div>` : ""}
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    }
+
+    probSearch.addEventListener("input", renderProblems);
+    filterSet.addEventListener("change", renderProblems);
+    filterCh.addEventListener("change", renderProblems);
+    btnToggleAll.addEventListener("click", () => {
+      allOpen = !allOpen;
+      btnToggleAll.textContent = allOpen ? "Tutup Semua (Mode Latihan)" : "Buka Semua Pembahasan";
+      btnToggleAll.classList.toggle("active", allOpen);
+      renderProblems();
+    });
+    renderProblems();
+  </script>
+</body>
+</html>
